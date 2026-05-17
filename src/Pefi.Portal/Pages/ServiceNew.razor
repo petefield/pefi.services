@@ -1,0 +1,85 @@
+@page "/portal/projects/new"
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<PageTitle>New Project</PageTitle>
+
+<h1>New Project</h1>
+
+<p><a href="portal/projects">&larr; Back to projects</a></p>
+
+<div class="mb-3">
+    <label class="form-label">Project Name</label>
+    <input class="form-control" @bind="_projectName" placeholder="my-project" />
+</div>
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <a class="nav-link @(_mode == "builder" ? "active" : "")" href="" @onclick:preventDefault @onclick="@(() => _mode = "builder")">Builder</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(_mode == "yaml" ? "active" : "")" href="" @onclick:preventDefault @onclick="@(() => _mode = "yaml")">YAML</a>
+    </li>
+</ul>
+
+@if (_mode == "builder")
+{
+    <ComposeEditor Services="_services" ShowPreview="true" />
+}
+else
+{
+    <div class="mb-3">
+        <label class="form-label">Docker Compose YAML</label>
+        <textarea class="form-control" rows="12" @bind="_composeYaml"></textarea>
+    </div>
+}
+
+<button class="btn btn-success" @onclick="Deploy" disabled="@_deploying">
+    @(_deploying ? "Deploying..." : "Deploy")
+</button>
+
+@if (_error != null)
+{
+    <div class="mt-3 alert alert-danger">
+        <pre>@_error</pre>
+    </div>
+}
+
+@code {
+    private string _projectName = "";
+    private string _composeYaml = "";
+    private string _mode = "builder";
+    private bool _deploying;
+    private string? _error;
+    private List<ComposeEditor.ServiceDefinition> _services = new() { new() };
+
+    private async Task Deploy()
+    {
+        if (string.IsNullOrWhiteSpace(_projectName))
+        {
+            _error = "Project name is required.";
+            return;
+        }
+
+        _deploying = true;
+        _error = null;
+
+        var yaml = _mode == "builder" ? ComposeEditor.GenerateYamlFrom(_services) : _composeYaml;
+
+        var url = $"projects?project={Uri.EscapeDataString(_projectName)}";
+        var response = await Http.PostAsync(url, new StringContent(yaml));
+        var result = await response.Content.ReadFromJsonAsync<DeployResult>();
+
+        if (result?.ExitCode == 0)
+        {
+            Nav.NavigateTo($"portal/projects/{Uri.EscapeDataString(_projectName)}");
+        }
+        else
+        {
+            _error = result?.Error ?? result?.Output ?? "Unknown error";
+            _deploying = false;
+        }
+    }
+
+    private record DeployResult(int ExitCode, string Output, string Error);
+}

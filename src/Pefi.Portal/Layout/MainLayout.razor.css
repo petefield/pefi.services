@@ -1,0 +1,143 @@
+.shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: var(--bg-primary);
+}
+
+.cmdbar {
+    display: flex;
+    align-items: center;
+    padding: 0 1.5rem;
+    height: 2.75rem;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-color);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.cmdbar-left {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-right: 1.5rem;
+}
+
+.sys-prefix {
+    color: var(--accent);
+    font-weight: 700;
+    animation: blink-cursor 1.2s step-end infinite;
+}
+
+@keyframes blink-cursor {
+    50% { opacity: 0.4; }
+}
+
+.sys-title {
+    color: var(--text-primary) !important;
+    font-weight: 600;
+    text-decoration: none !important;
+    letter-spacing: -0.02em;
+}
+
+.sys-sep {
+    color: var(--text-muted);
+}
+
+.cmdbar-nav {
+    display: flex;
+    gap: 0.15rem;
+}
+
+.cmdbar-nav ::deep a {
+    padding: 0.35rem 0.7rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-decoration: none;
+    border-radius: 4px;
+    transition: all 0.15s ease;
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.cmdbar-nav ::deep a:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.cmdbar-nav ::deep a.active {
+    color: var(--accent);
+    background: var(--accent-dim);
+}
+
+.cmd-key {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    padding: 0 0.3rem;
+    margin-right: 0.3rem;
+    font-size: 0.7rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+}
+
+.cmdbar-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+.sys-indicator {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+    animation: pulse-soft 3s ease-in-out infinite;
+}
+
+@keyframes pulse-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+.terminal-body {
+    flex: 1;
+}
+
+.terminal-content {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 1.75rem 2rem;
+}
+
+.statusbar {
+    display: flex;
+    align-items: center;
+    padding: 0 1.5rem;
+    height: 1.75rem;
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border-color);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    gap: 0.5rem;
+}
+
+.statusbar .status-ok {
+    color: var(--accent);
+}
+
+.statusbar .status-val {
+    color: var(--text-secondary);
+}
+
+.statusbar-sep {
+    color: var(--border-color);
+}

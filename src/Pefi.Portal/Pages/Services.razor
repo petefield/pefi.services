@@ -1,0 +1,60 @@
+@page "/portal"
+@page "/portal/projects"
+@inject HttpClient Http
+
+<PageTitle>Services</PageTitle>
+
+<h1>Projects</h1>
+
+<p><a class="btn btn-success" href="portal/projects/new">New Project</a></p>
+
+@if (_projects == null)
+{
+    <p>Loading...</p>
+}
+else if (!_projects.Any())
+{
+    <p>No compose projects found.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Project</th>
+                <th>Services</th>
+                <th>State</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var project in _projects)
+            {
+                var runningCount = project.Services.Count(s => s.State == "running");
+                var totalCount = project.Services.Count;
+                var state = runningCount == totalCount ? "running" : runningCount > 0 ? "partial" : "stopped";
+                <tr class="@(state == "running" ? "table-success" : state == "partial" ? "table-warning" : "table-secondary")">
+                    <td><a href="portal/projects/@project.Project">@project.Project</a></td>
+                    <td>@totalCount</td>
+                    <td>@runningCount / @totalCount running</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<button class="btn btn-primary" @onclick="Load">Refresh</button>
+
+@code {
+    private List<ProjectInfo>? _projects;
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    private async Task Load()
+    {
+        _projects = await Http.GetFromJsonAsync<List<ProjectInfo>>("projects");
+    }
+
+    private record ProjectInfo(string Project, List<ServiceInfo> Services);
+    private record ServiceInfo(string Name, string Image, string State, string Status, List<PortInfo> Ports);
+    private record PortInfo(int PublicPort, int PrivatePort, string Type);
+}

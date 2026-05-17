@@ -1,0 +1,270 @@
+@page "/portal/projects/{ProjectName}"
+@inject HttpClient Http
+@inject NavigationManager Nav
+@using YamlDotNet.Serialization
+@using YamlDotNet.Serialization.NamingConventions
+
+<PageTitle>@ProjectName</PageTitle>
+<p><a href="portal/projects">&larr; Back to Projects</a></p>
+
+<h1>@ProjectName</h1>
+
+<div class="action-bar">
+    <button class="btn btn-success" @onclick="StartAll">start all</button>
+    <button class="btn btn-danger" @onclick="StopAll">stop all</button>
+    @if (HasChanges)
+    {
+        <button class="btn btn-warning" @onclick="Save" disabled="@_saving">@(_saving ? "saving..." : "save changes")</button>
+    }
+    <button class="btn btn-outline-danger ms-auto" @onclick="Delete">delete project</button>
+</div>
+
+<div class="d-flex align-items-center gap-2 mb-3">
+    <label class="form-label mb-0">Public Port</label>
+    <input class="form-control form-control-sm" style="max-width: 200px;" @bind="_publicPort" placeholder="e.g. 8080" />
+</div>
+
+<h2>Services</h2>
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <a class="nav-link @(_mode == "builder" ? "active" : "")" href="" @onclick:preventDefault @onclick="SwitchToBuilder">Builder</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(_mode == "yaml" ? "active" : "")" href="" @onclick:preventDefault @onclick="SwitchToYaml">YAML</a>
+    </li>
+</ul>
+
+@if (_services == null)
+{
+    <p>Loading...</p>
+}
+else if (_mode == "builder")
+{
+    <ComposeEditor Services="_services" ShowPreview="false" />
+}
+else
+{
+    <textarea class="form-control" rows="20" @bind="_yamlText"></textarea>
+}
+
+<div class="mt-3">
+    <button class="btn btn-sm btn-outline-secondary" @onclick="Load">refresh</button>
+</div>
+
+@if (_saveError != null)
+{
+    <div class="mt-3 alert alert-danger">
+        <pre class="mb-0">@_saveError</pre>
+    </div>
+}
+
+@code {
+    [Parameter] public string ProjectName { get; set; } = "";
+
+    private List<ComposeEditor.ServiceDefinition>? _services;
+    private string _originalSnapshot = "";
+    private string _publicPort = "";
+    private string _mode = "builder";
+    private string _yamlText = "";
+    private bool _saving;
+    private string? _saveError;
+
+    private string CurrentSnapshot =>
+        _mode == "yaml" ? _yamlText : GenerateFullYaml();
+
+    private bool HasChanges => CurrentSnapshot != _originalSnapshot;
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    private async Task Load()
+    {
+        _saveError = null;
+        _publicPort = "";
+
+        var projects = await Http.GetFromJsonAsync<List<ProjectInfo>>("projects");
+        var projectServices = projects?.FirstOrDefault(p => p.Project == ProjectName)?.Services ?? new();
+
+        Dictionary<string, ComposeServiceConfig>? composeServices = null;
+        var response = await Http.GetAsync($"projects/{Uri.EscapeDataString(ProjectName)}");
+        if (response.IsSuccessStatusCode)
+        {
+            var yaml = await response.Content.ReadAsStringAsync();
+            try
+            {
+                var deserializer = new DeserializerBuilder()
+                    .WithNamingConvention(UnderscoredNamingConvention.Instance)
+                    .IgnoreUnmatchedProperties()
+                    .Build();
+                var composeFile = deserializer.Deserialize<ComposeFile>(yaml);
+                composeServices = composeFile?.Services;
+
+                if (composeFile?.XPefi != null)
+                {
+                    if (composeFile.XPefi.TryGetValue("public_port", out var port))
+                        _publicPort = port;
+                }
+            }
+            catch { }
+        }
+
+        _services = projectServices.Select(s =>
+        {
+            var def = new ComposeEditor.ServiceDefinition
+            {
+                Name = s.Name,
+                Image = s.Image,
+                State = s.State,
+                Collapsed = true
+            };
+
+            if (composeServices != null && composeServices.TryGetValue(s.Name, out var cfg))
+            {
+                def.EnvVars = (cfg.Environment ?? new()).Select(e => new ComposeEditor.EnvVar { Key = e.Key, Value = e.Value }).ToList();
+                def.Volumes = cfg.Volumes ?? new();
+                def.Ports = (cfg.Ports ?? new()).Select(p =>
+                {
+                    var parts = p.Split(':');
+                    return parts.Length == 2
+                        ? new ComposeEditor.PortMapping { Host = parts[0], Container = parts[1] }
+                        : new ComposeEditor.PortMapping { Container = p };
+                }).ToList();
+            }
+            else
+            {
+                def.Ports = s.Ports.Where(p => p.PublicPort > 0)
+                    .DistinctBy(p => new { p.PublicPort, p.PrivatePort })
+                    .Select(p => new ComposeEditor.PortMapping { Host = p.PublicPort.ToString(), Container = p.PrivatePort.ToString() })
+                    .ToList();
+                def.EnvVars = new();
+            }
+
+            return def;
+        }).ToList();
+
+        _originalSnapshot = GenerateFullYaml();
+    }
+
+    private void SwitchToYaml()
+    {
+        _yamlText = GenerateFullYaml();
+        _mode = "yaml";
+    }
+
+    private void SwitchToBuilder()
+    {
+        if (_mode == "yaml" && !string.IsNullOrWhiteSpace(_yamlText))
+        {
+            try
+            {
+                var deserializer = new DeserializerBuilder()
+                    .WithNamingConvention(UnderscoredNamingConvention.Instance)
+                    .IgnoreUnmatchedProperties()
+                    .Build();
+                var parsed = deserializer.Deserialize<ComposeFile>(_yamlText);
+
+                if (parsed?.Services != null)
+                {
+                    _services = parsed.Services.Select(kvp => new ComposeEditor.ServiceDefinition
+                    {
+                        Name = kvp.Key,
+                        Image = kvp.Value.Image ?? "",
+                        Ports = (kvp.Value.Ports ?? new()).Select(p =>
+                        {
+                            var parts = p.Split(':');
+                            return parts.Length == 2
+                                ? new ComposeEditor.PortMapping { Host = parts[0], Container = parts[1] }
+                                : new ComposeEditor.PortMapping { Container = p };
+                        }).ToList(),
+                        EnvVars = (kvp.Value.Environment ?? new()).Select(e => new ComposeEditor.EnvVar { Key = e.Key, Value = e.Value }).ToList(),
+                        Volumes = kvp.Value.Volumes ?? new(),
+                        Collapsed = true
+                    }).ToList();
+                }
+
+                if (parsed?.XPefi != null)
+                {
+                    if (parsed.XPefi.TryGetValue("public_port", out var port))
+                        _publicPort = port;
+                }
+            }
+            catch { }
+        }
+        _mode = "builder";
+    }
+
+    private string GenerateFullYaml()
+    {
+        var yaml = ComposeEditor.GenerateYamlFrom(_services ?? new());
+
+        if (!string.IsNullOrWhiteSpace(_publicPort))
+        {
+            yaml += "\nx-pefi:\n";
+            yaml += $"  public_port: \"{_publicPort}\"\n";
+        }
+
+        return yaml;
+    }
+
+    private async Task Save()
+    {
+        _saving = true;
+        _saveError = null;
+
+        var yaml = _mode == "yaml" ? _yamlText : GenerateFullYaml();
+        var response = await Http.PutAsync(
+            $"projects/{Uri.EscapeDataString(ProjectName)}",
+            new StringContent(yaml));
+        var result = await response.Content.ReadFromJsonAsync<DeployResult>();
+
+        if (result?.ExitCode == 0)
+        {
+            await Load();
+        }
+        else
+        {
+            _saveError = result?.Error ?? result?.Output ?? "Unknown error";
+        }
+
+        _saving = false;
+    }
+
+    private async Task StartAll()
+    {
+        await Http.PostAsync($"projects/{Uri.EscapeDataString(ProjectName)}/start", null);
+        await Load();
+    }
+
+    private async Task StopAll()
+    {
+        await Http.PostAsync($"projects/{Uri.EscapeDataString(ProjectName)}/stop", null);
+        await Load();
+    }
+
+    private async Task Delete()
+    {
+        await Http.DeleteAsync($"projects/{Uri.EscapeDataString(ProjectName)}");
+        Nav.NavigateTo("portal/projects");
+    }
+
+    private class ComposeFile
+    {
+        public Dictionary<string, ComposeServiceConfig>? Services { get; set; }
+
+        [YamlDotNet.Serialization.YamlMember(Alias = "x-pefi", ApplyNamingConventions = false)]
+        public Dictionary<string, string>? XPefi { get; set; }
+    }
+
+    private class ComposeServiceConfig
+    {
+        public string? Image { get; set; }
+        public Dictionary<string, string>? Environment { get; set; }
+        public List<string>? Volumes { get; set; }
+        public List<string>? Ports { get; set; }
+    }
+
+    private record DeployResult(int ExitCode, string Output, string Error);
+    private record ProjectInfo(string Project, List<ServiceInfo> Services);
+    private record ServiceInfo(string Name, string Image, string State, string Status, List<PortInfo> Ports);
+    private record PortInfo(int PublicPort, int PrivatePort, string Type);
+}

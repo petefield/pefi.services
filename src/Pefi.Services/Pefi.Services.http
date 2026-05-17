@@ -1,0 +1,6 @@
+@Pefi.Services_HostAddress = http://localhost:5264
+
+GET {{Pefi.Services_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

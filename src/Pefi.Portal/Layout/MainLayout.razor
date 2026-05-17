@@ -1,0 +1,30 @@
+@inherits LayoutComponentBase
+<div class="shell">
+    <nav class="cmdbar">
+        <div class="cmdbar-left">
+            <span class="sys-prefix">&gt;_</span>
+            <a class="sys-title" href="portal">pefi.services</a>
+            <span class="sys-sep">/</span>
+        </div>
+        <div class="cmdbar-nav">
+            <NavLink href="portal" Match="NavLinkMatch.All"><span class="cmd-key">1</span> projects</NavLink>
+            <NavLink href="portal/projects/new"><span class="cmd-key">2</span> add project</NavLink>
+        </div>
+        <div class="cmdbar-right">
+            <span class="sys-time" id="sysTime"></span>
+            <span class="sys-indicator"></span>
+        </div>
+    </nav>
+
+    <main class="terminal-body">
+        <article class="terminal-content">
+            @Body
+        </article>
+    </main>
+
+    <footer class="statusbar">
+        <span>docker socket: <span class="status-ok">connected</span></span>
+        <span class="statusbar-sep">|</span>
+        <span>host: <span class="status-val">local</span></span>
+    </footer>
+</div>

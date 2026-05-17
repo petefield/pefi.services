@@ -1,0 +1,14 @@
+services:
+  service-manager:
+    image: petefield/service-manager:latest
+    pull_policy: always
+    security_opt:
+      - label=disable
+    ports:
+      - "8080:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - pefi_data:/root/.pefi
+
+volumes:
+  pefi_data:

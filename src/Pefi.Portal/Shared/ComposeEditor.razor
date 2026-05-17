@@ -1,0 +1,201 @@
+@foreach (var svc in Services)
+{
+    var s = svc;
+    <div class="card service-card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center" style="cursor: pointer;" @onclick="() => s.Collapsed = !s.Collapsed">
+            <div class="d-flex align-items-center gap-2">
+                <span style="font-size: 0.7rem; color: var(--text-muted);">@(s.Collapsed ? "▶" : "▼")</span>
+                @if (!string.IsNullOrWhiteSpace(s.State))
+                {
+                    <span class="badge @(s.State == "running" ? "bg-success" : "bg-secondary")">@s.State</span>
+                }
+                <strong>@(string.IsNullOrWhiteSpace(s.Name) ? "New Service" : s.Name)</strong>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                @if (Services.Count > 1)
+                {
+                    <button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveService(s)" @onclick:stopPropagation="true">remove</button>
+                }
+            </div>
+        </div>
+        @if (!s.Collapsed)
+        {
+        <div class="card-body">
+            <div class="field-group">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="section-label mb-0" style="min-width: 5rem;">Name</span>
+                    <input class="form-control form-control-sm" @bind="s.Name" placeholder="Service name" />
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="section-label mb-0" style="min-width: 5rem;">Image</span>
+                    <input class="form-control form-control-sm" @bind="s.Image" placeholder="Image (e.g. nginx:alpine)" />
+                </div>
+            </div>
+
+            <div class="field-group">
+                <div class="d-flex gap-2">
+                    <span class="section-label mb-0" style="min-width: 5rem; padding-top: 0.35rem;">Ports</span>
+                    <div class="flex-grow-1">
+                        @for (var pi = 0; pi < s.Ports.Count; pi++)
+                        {
+                            var portIndex = pi;
+                            <div class="input-group input-group-sm mb-1">
+                                <input class="form-control" @bind="s.Ports[portIndex].Host" placeholder="Host port" />
+                                <span class="input-group-text">:</span>
+                                <input class="form-control" @bind="s.Ports[portIndex].Container" placeholder="Container port" />
+                                <button class="btn btn-outline-danger btn-sm" @onclick="() => s.Ports.RemoveAt(portIndex)">X</button>
+                            </div>
+                        }
+                        <button class="btn btn-sm btn-outline-secondary mt-1" @onclick="() => s.Ports.Add(new PortMapping())">+ add port</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="field-group">
+                <div class="d-flex gap-2">
+                    <span class="section-label mb-0" style="min-width: 5rem; padding-top: 0.35rem;">Env</span>
+                    <div class="flex-grow-1">
+                        @for (var ei = 0; ei < s.EnvVars.Count; ei++)
+                        {
+                            var envIndex = ei;
+                            <div class="input-group input-group-sm mb-1">
+                                <input class="form-control" @bind="s.EnvVars[envIndex].Key" placeholder="KEY" />
+                                <span class="input-group-text">=</span>
+                                <input class="form-control" @bind="s.EnvVars[envIndex].Value" placeholder="value" />
+                                <button class="btn btn-outline-danger btn-sm" @onclick="() => s.EnvVars.RemoveAt(envIndex)">X</button>
+                            </div>
+                        }
+                        <button class="btn btn-sm btn-outline-secondary mt-1" @onclick="() => s.EnvVars.Add(new EnvVar())">+ add variable</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="field-group">
+                <div class="d-flex gap-2">
+                    <span class="section-label mb-0" style="min-width: 5rem; padding-top: 0.35rem;">Volumes</span>
+                    <div class="flex-grow-1">
+                        @for (var vi = 0; vi < s.Volumes.Count; vi++)
+                        {
+                            var volIndex = vi;
+                            <div class="input-group input-group-sm mb-1">
+                                <input class="form-control" @bind="s.Volumes[volIndex]" placeholder="/host:/container" />
+                                <button class="btn btn-outline-danger btn-sm" @onclick="() => s.Volumes.RemoveAt(volIndex)">X</button>
+                            </div>
+                        }
+                        <button class="btn btn-sm btn-outline-secondary mt-1" @onclick="() => s.Volumes.Add(string.Empty)">+ add volume</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        }
+    </div>
+}
+
+<button class="btn btn-outline-primary mb-3" @onclick="AddService">+ add service</button>
+
+@if (ShowPreview)
+{
+    <h3>Preview</h3>
+    <pre><code>@GenerateYaml()</code></pre>
+}
+
+@code {
+    [Parameter] public List<ServiceDefinition> Services { get; set; } = new();
+    [Parameter] public bool ShowPreview { get; set; } = true;
+
+    public static string GenerateYamlFrom(List<ServiceDefinition> services)
+    {
+        var lines = new List<string> { "services:" };
+
+        foreach (var svc in services)
+        {
+            if (string.IsNullOrWhiteSpace(svc.Name)) continue;
+
+            lines.Add($"  {svc.Name}:");
+            if (!string.IsNullOrWhiteSpace(svc.Image))
+                lines.Add($"    image: {svc.Image}");
+            lines.Add("    pull_policy: always");
+
+            var validPorts = svc.Ports.Where(p => !string.IsNullOrWhiteSpace(p.Host) && !string.IsNullOrWhiteSpace(p.Container)).ToList();
+            if (validPorts.Any())
+            {
+                lines.Add("    ports:");
+                foreach (var port in validPorts)
+                    lines.Add($"      - \"{port.Host}:{port.Container}\"");
+            }
+
+            var validEnvVars = svc.EnvVars.Where(e => !string.IsNullOrWhiteSpace(e.Key)).ToList();
+            if (validEnvVars.Any())
+            {
+                lines.Add("    environment:");
+                foreach (var env in validEnvVars)
+                    lines.Add($"      {env.Key}: {env.Value}");
+            }
+
+            var validVolumes = svc.Volumes.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
+            if (validVolumes.Any())
+            {
+                lines.Add("    volumes:");
+                foreach (var vol in validVolumes)
+                    lines.Add($"      - {vol}");
+            }
+        }
+
+        // Collect named volumes (not bind mounts - those contain / or .)
+        var namedVolumes = new HashSet<string>();
+        foreach (var svc in services)
+        {
+            foreach (var vol in svc.Volumes.Where(v => !string.IsNullOrWhiteSpace(v)))
+            {
+                var source = vol.Split(':')[0];
+                if (!source.StartsWith("/") && !source.StartsWith(".") && !source.Contains(Path.DirectorySeparatorChar))
+                    namedVolumes.Add(source);
+            }
+        }
+
+        if (namedVolumes.Any())
+        {
+            lines.Add("");
+            lines.Add("volumes:");
+            foreach (var vol in namedVolumes)
+                lines.Add($"  {vol}:");
+        }
+
+        return string.Join("\n", lines) + "\n";
+    }
+
+    public string GenerateYaml() => GenerateYamlFrom(Services);
+
+    private void AddService()
+    {
+        Services.Add(new ServiceDefinition());
+    }
+
+    private void RemoveService(ServiceDefinition svc)
+    {
+        Services.Remove(svc);
+    }
+
+    public class ServiceDefinition
+    {
+        public string Name { get; set; } = "";
+        public string Image { get; set; } = "";
+        public string State { get; set; } = "";
+        public List<PortMapping> Ports { get; set; } = new();
+        public List<EnvVar> EnvVars { get; set; } = new();
+        public List<string> Volumes { get; set; } = new();
+        public bool Collapsed { get; set; } = false;
+    }
+
+    public class PortMapping
+    {
+        public string Host { get; set; } = "";
+        public string Container { get; set; } = "";
+    }
+
+    public class EnvVar
+    {
+        public string Key { get; set; } = "";
+        public string Value { get; set; } = "";
+    }
+}

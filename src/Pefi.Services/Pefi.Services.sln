@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Pefi.Services", "Pefi.Services.csproj", "{1B124F92-591D-76A8-7A4B-10BA792B842B}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{1B124F92-591D-76A8-7A4B-10BA792B842B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1B124F92-591D-76A8-7A4B-10BA792B842B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1B124F92-591D-76A8-7A4B-10BA792B842B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1B124F92-591D-76A8-7A4B-10BA792B842B}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {28FF0330-F29C-43DB-ABF1-0E33D7FD38CE}
+	EndGlobalSection
+EndGlobal
