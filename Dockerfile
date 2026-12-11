@@ -1,19 +1,5 @@
-# build stage
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-WORKDIR /src
-
-COPY src/Pefi.Portal/Pefi.Portal.csproj Pefi.Portal/
-COPY src/Pefi.Services/Pefi.Services.csproj Pefi.Services/
-RUN dotnet restore Pefi.Services/Pefi.Services.csproj
-
-COPY src/Pefi.Portal/ Pefi.Portal/
-COPY src/Pefi.Services/ Pefi.Services/
-RUN dotnet publish Pefi.Services/Pefi.Services.csproj -c Release -o /app
-
-# runtime stage
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
-
-# install docker cli + compose plugin
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+USER root
 RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl gnupg && \
     install -m 0755 -d /etc/apt/keyrings && \
@@ -24,13 +10,35 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends docker-ce-cli docker-compose-plugin && \
     rm -rf /var/lib/apt/lists/*
 
-USER root
-
-WORKDIR /app
-COPY --from=build /app .
-
-ENV ASPNETCORE_URLS=http://+:8080
 ENV HOME=/root
+WORKDIR /app
 EXPOSE 8080
 
+FROM  --platform=$BUILDPLATFORM  mcr.microsoft.com/dotnet/sdk:10.0 AS build
+ARG BUILD_CONFIGURATION=Release
+ARG TARGETARCH
+WORKDIR /src
+
+# Copy project files for restore
+COPY ["src/Pefi.Portal/Pefi.Portal.csproj", "src/Pefi.Portal/"]
+COPY ["src/Pefi.Services/Pefi.Services.csproj", "src/Pefi.Services/"]
+
+RUN --mount=type=secret,id=github_token,env=GITHUB_TOKEN dotnet nuget add source --username petefield --password $GITHUB_TOKEN --store-password-in-clear-text --name petefield "https://nuget.pkg.github.com/petefield/index.json"
+
+RUN dotnet restore "src/Pefi.Services/Pefi.Services.csproj"
+
+# Copy all source
+COPY src/ src/
+
+WORKDIR "/src/src/Pefi.Services"
+RUN dotnet build "Pefi.Services.csproj" -c $BUILD_CONFIGURATION -o /app/build
+
+FROM build AS publish
+ARG BUILD_CONFIGURATION=Release
+ARG TARGETARCH
+RUN dotnet publish "Pefi.Services.csproj" -a "$TARGETARCH" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+
+FROM base AS final
+WORKDIR /app
+COPY --from=publish /app/publish .
 ENTRYPOINT ["dotnet", "Pefi.Services.dll"]
