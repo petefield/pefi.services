@@ -1,89 +1,76 @@
 :root {
-    --bg-primary: #07090d;
-    --bg-surface: #0c0f15;
-    --bg-card: #0f1219;
-    --bg-card-header: #111620;
-    --bg-elevated: #151b25;
-    --border-color: #1a2233;
-    --border-hover: #243044;
-    --text-primary: #d4dce8;
-    --text-secondary: #a8b4c4;
-    --text-muted: #5a6b7f;
-    --accent: #00e5a0;
-    --accent-bright: #40ffcc;
-    --accent-dim: rgba(0, 229, 160, 0.06);
-    --accent-glow: rgba(0, 229, 160, 0.15);
-    --danger: #ff5c5c;
-    --danger-dim: rgba(255, 92, 92, 0.06);
-    --warning: #ffb347;
-    --info: #5c9eff;
-    --info-dim: rgba(92, 158, 255, 0.06);
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #1a2235;
+    --bg-card-hover: #1f2a40;
+    --bg-card-header: #1f2a40;
+    --bg-elevated: #0f1419;
+    --bg-surface: #111827;
+    --border-color: rgba(56, 189, 248, 0.15);
+    --border-hover: rgba(56, 189, 248, 0.25);
+    --border-glow: rgba(56, 189, 248, 0.3);
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent: #38bdf8;
+    --accent-bright: #7dd3fc;
+    --accent-dim: rgba(56, 189, 248, 0.15);
+    --accent-green: #34d399;
+    --accent-purple: #a78bfa;
+    --danger: #ff6b6b;
+    --danger-dim: rgba(255, 107, 107, 0.15);
+    --warning: #fbbf24;
+    --info: #60a5fa;
+    --info-dim: rgba(96, 165, 250, 0.15);
+    --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+
+
+*, *::before, *::after {
+    box-sizing: border-box;
 }
 
 html, body {
-    font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background: var(--bg-primary);
     color: var(--text-primary);
-    font-size: 15px;
-    -webkit-font-smoothing: antialiased;
-}
-
-/* Subtle grid pattern on body */
-body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background-image:
-        radial-gradient(circle at 1px 1px, rgba(255,255,255,0.015) 1px, transparent 0);
-    background-size: 32px 32px;
-    pointer-events: none;
-    z-index: 0;
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+    width: 100%;
 }
 
 h1 {
-    font-size: 1.3rem;
-    font-weight: 600;
+    font-weight: 300;
+    letter-spacing: -0.02em;
     color: var(--text-primary);
-    margin-bottom: 0.25rem;
-    letter-spacing: -0.01em;
 }
 
-h1::before {
-    content: '# ';
-    color: var(--accent);
-    opacity: 0.5;
+h1:focus {
+    outline: none;
 }
 
-h1:focus { outline: none; }
-
-h2, h3 {
-    font-size: 1rem;
-    color: var(--text-secondary);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-}
-
-h2::before, h3::before {
-    content: '## ';
-    color: var(--text-muted);
-}
-
-a {
-    color: var(--accent);
-    text-decoration: none;
-    border-bottom: 1px dashed rgba(0, 229, 160, 0.3);
-    transition: all 0.15s ease;
-}
-
-a:hover {
-    color: var(--accent-bright);
-    border-bottom-color: var(--accent);
-    text-shadow: 0 0 8px var(--accent-dim);
+h3 {
+    font-weight: 500;
+    color: var(--text-primary);
 }
 
 p {
     color: var(--text-secondary);
-    font-size: 0.9rem;
+}
+
+a, .btn-link {
+    color: var(--accent);
+    transition: color 0.2s;
+}
+
+a:hover {
+    color: #7dd3fc;
+}
+
+code {
+    color: var(--accent-purple);
+    font-family: var(--font-mono);
 }
 
 /* ===== BUTTONS ===== */
